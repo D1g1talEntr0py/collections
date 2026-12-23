@@ -3,6 +3,70 @@
 All commits are included below, grouped by release and change type.
 
 
+## [5.0.2](https://github.com/D1g1talEntr0py/collections/compare/v5.0.1...v5.0.2) - 2026-12-23
+
+
+
+
+
+
+
+
+
+
+
+
+### Bug Fixes
+
+* **deps:** upgrade dev dependencies to resolve security advisories ([0ac9b65](https://github.com/D1g1talEntr0py/collections/commit/0ac9b65666615d160c2b218c8cf019f43e7c5cce))
+
+
+
+
+
+
+
+
+
+
+
+
+### Documentation
+
+* stop pinning tool versions in contributor docs ([e27312e](https://github.com/D1g1talEntr0py/collections/commit/e27312ed5ac3749bb91938b076409419727b97d3))
+
+
+
+
+
+
+
+
+
+### Chores
+
+* **vscode:** enable the TypeScript native preview language service ([3a62385](https://github.com/D1g1talEntr0py/collections/commit/3a62385755d35875d502af08942ca7eed5d28fef))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ## [5.0.1](https://github.com/D1g1talEntr0py/collections/compare/v5.0.0...v5.0.1) - 2026-11-03
 
 
@@ -34,6 +98,12 @@ All commits are included below, grouped by release and change type.
 
 
 
+
+
+
+### Chores
+
+* **release:** 5.0.1 [skip ci] ([9bff7e4](https://github.com/D1g1talEntr0py/collections/commit/9bff7e4dcb91c72eadf0cf95d996a5bd4f2de58e))
 
 
 
