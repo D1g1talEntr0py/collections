@@ -36,7 +36,7 @@ Breaking changes take precedence over minor and patch changes, including for `0.
 
 Work on a feature branch and open a PR against `main`. CI runs the release-policy fixtures, lint, type-check, tests with coverage, and build on the latest Node.js 24 and 26 releases.
 
-Local development requires Node.js 24.15.0 or newer and pnpm 12.17.0. The package runtime minimum remains Node.js 24.11.1; CI does not test that exact minimum.
+Local development requires Node.js 24.15.0 or newer and pnpm (version pinned by `packageManager` in `package.json`). The package runtime minimum remains Node.js 24.11.1; CI does not test that exact minimum.
 
 Before merging, preserve conventional messages on `main`:
 

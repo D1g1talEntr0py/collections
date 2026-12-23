@@ -5,7 +5,7 @@ TypeScript data-structure library (`@d1g1tal/collections`). ESM-only, targets ES
 ## Build & Test
 
 ```bash
-pnpm install          # install deps (pnpm@12.17.0 required)
+pnpm install          # install deps (uses the pnpm version pinned in package.json#packageManager)
 pnpm build            # compile TypeScript → dist/
 pnpm type-check       # type-check without emitting
 pnpm lint             # ESLint (strict + type-aware)
