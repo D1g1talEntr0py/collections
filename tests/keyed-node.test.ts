@@ -19,6 +19,20 @@ describe('KeyedNode', () => {
 		expect(node.value).toBe(20);
 	});
 
+	it('should keep constructor links private and use them when unlinking', () => {
+		const next = new KeyedNode({ key: 'cherries', value: 30 });
+		const middle = new KeyedNode({ key: 'bananas', value: 20, previous: node, next });
+		node.next = next.previous = middle;
+
+		expect(Object.getOwnPropertyNames(middle)).toEqual([]);
+		expect(middle.previous).toBe(node);
+		expect(middle.next).toBe(next);
+
+		middle.unlink();
+		expect(node.next).toBe(next);
+		expect(next.previous).toBe(node);
+	});
+
 	it('should set and get the next node', () => {
 		const nextNode = new KeyedNode<string, number>({ key: 'bananas', value: 30 });
 		node.next = nextNode;

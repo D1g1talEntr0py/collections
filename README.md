@@ -451,9 +451,13 @@ Both types use the shared natural comparator by default: numbers compare numeric
 
 `Node` and `KeyedNode` are building blocks for custom linked structures, not complete collections: they do not track a head, tail, size, or provide traversal on their own.
 
+Node state is private at runtime. Subclasses that used `$value`, `$previous`, or `$next` must use the public `value`, `previous`, and `next` accessors instead. Object spread and JSON serialization no longer include the backing fields.
+
 #### Node
 
 Use `Node` when implementing a custom linked chain whose entries only need previous/next links and a value. `unlink()` reconnects its neighbors, but your structure must update its own head, tail, and size.
+
+In TypeScript, `Node<E>` links to other `Node<E>` instances. A subclass can specify its own neighbor type, as `KeyedNode<K, E>` does by extending `Node<E, KeyedNode<K, E>>`. Both use the same inherited link accessors.
 
 ```javascript
 import { Node } from '@d1g1tal/collections';

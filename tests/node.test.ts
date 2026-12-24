@@ -21,6 +21,10 @@ describe('Node', () => {
 		expect(node.value).toBe(20);
 	});
 
+	it('should keep the value and links private at runtime', () => {
+		expect(Object.getOwnPropertyNames(node)).toEqual([]);
+	});
+
 	it('should link nodes correctly', () => {
 		const nextNode = new Node({ value: 30 });
 		const previousNode = new Node({ value: 40 });
@@ -28,9 +32,8 @@ describe('Node', () => {
 		node.next = nextNode;
 		node.previous = previousNode;
 
-		// Check if the linking is correct without asserting on each property
-		expect(node.next).toEqual(nextNode);
-		expect(node.previous).toEqual(previousNode);
+		expect(node.next).toBe(nextNode);
+		expect(node.previous).toBe(previousNode);
 	});
 
 	it('should handle unlink operation correctly', () => {

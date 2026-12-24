@@ -1,10 +1,15 @@
-type NodeOptions<E> = { previous?: Node<E> | null, next?: Node<E> | null, value: E };
+type NodeLink<E, N> = ([N] extends [never] ? Node<E> : N) | null;
+type NodeOptions<E, N> = { previous?: NodeLink<E, N>, next?: NodeLink<E, N>, value: E };
 
-/** JavaScript implementation of a Node that can be used in a linked list */
-export class Node<E> {
-	protected $value: E;
-	protected $previous: Node<E> | null;
-	protected $next: Node<E> | null;
+/**
+ * A node with optional links to neighboring nodes.
+ * @template E The stored value type.
+ * @template N The neighbor type, defaulting to plain nodes.
+ */
+export class Node<E, N extends Node<E> = never> {
+	#value: E;
+	#previous: NodeLink<E, N>;
+	#next: NodeLink<E, N>;
 
 	/**
 	 * Creates a new node with the given value.
@@ -13,50 +18,50 @@ export class Node<E> {
 	 * @param options.previous The previous node.
 	 * @param options.next The next node.
 	 */
-	constructor({ value, previous = null, next = null }: NodeOptions<E>) {
-		this.$value = value;
-		this.$previous = previous;
-		this.$next = next;
+	constructor({ value, previous = null, next = null }: NodeOptions<E, NoInfer<N>>) {
+		this.#value = value;
+		this.#previous = previous;
+		this.#next = next;
 	}
 
 	/**
 	 * Gets the value of the node.
 	 * @returns The value of the node.
 	 */
-	get value() {
-		return this.$value;
+	get value(): E {
+		return this.#value;
 	}
 
 	/**
 	 * Gets the previous node.
 	 * @returns The previous node.
 	 */
-	get previous() {
-		return this.$previous;
+	get previous(): NodeLink<E, N> {
+		return this.#previous;
 	}
 
 	/**
 	 * Sets the previous node.
 	 * @param previous The previous node.
 	 */
-	set previous(previous: Node<E> | null) {
-		this.$previous = previous;
+	set previous(previous: NodeLink<E, N>) {
+		this.#previous = previous;
 	}
 
 	/**
 	 * Gets the next node.
 	 * @returns The next node.
 	 */
-	get next() {
-		return this.$next;
+	get next(): NodeLink<E, N> {
+		return this.#next;
 	}
 
 	/**
 	 * Sets the next node.
 	 * @param next The next node.
 	 */
-	set next(next: Node<E> | null) {
-		this.$next = next;
+	set next(next: NodeLink<E, N>) {
+		this.#next = next;
 	}
 
 	/**
@@ -64,16 +69,16 @@ export class Node<E> {
 	 * @param value The value of the node.
 	 */
 	set value(value: E) {
-		this.$value = value;
+		this.#value = value;
 	}
 
 	/** Unlinks this node from the list */
 	unlink(): void {
-		if (this.$previous !== null) { this.$previous.next = this.$next }
+		if (this.#previous !== null) { this.#previous.next = this.#next }
 
-		if (this.$next !== null) { this.$next.previous = this.$previous }
+		if (this.#next !== null) { this.#next.previous = this.#previous }
 
-		this.$previous = this.$next = null;
+		this.#previous = this.#next = null;
 	}
 
 	/**

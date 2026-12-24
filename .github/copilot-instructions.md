@@ -23,13 +23,14 @@ Fourteen exported classes, including the new `Deque`, `PriorityQueue`, `BiMap`, 
 **Composition over inheritance** is the dominant pattern:
 - `List<E>` wraps a private `Array<E>`.
 - `LinkedMap<K,V>` composes `Map<K, KeyedNode<K,V>>` plus doubly-linked `#head`/`#tail` pointers.
-- `KeyedNode<K,E>` extends `Node<E>` — the only meaningful inheritance.
+- `MultiMap<K,V>` extends `Map<K, List<V>>`; `SetMultiMap<K,V>` extends `Map<K, Set<V>>`.
+- `KeyedNode<K,E>` extends `Node<E, KeyedNode<K,E>>` to specialize the inherited links without runtime overrides.
 
 Each collection is a **standalone class** in its own file (`src/<name>.ts`) with a matching test file (`tests/<name>.test.ts`).
 
 ## Conventions
 
-**Private fields** use JavaScript `#` private fields. `Node` and `KeyedNode` retain protected `$`-prefixed fields where subclass access is required.
+**Private fields** use JavaScript `#` private fields. `KeyedNode` shares `Node`'s link storage through the inherited accessors.
 
 **Internal helpers** belong in `src/internal/`. Do not export them from `src/index.ts`; package exports intentionally exclude `@d1g1tal/collections/internal/*`.
 
