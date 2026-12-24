@@ -117,7 +117,9 @@ export class MultiSet<E> implements Iterable<E> {
 
 	/**
 	 * Creates an array containing every occurrence in insertion order.
+	 * Use `entries()` to read counts without allocating one slot per occurrence.
 	 * @returns An array with each element repeated according to its count.
+	 * @throws {RangeError} If `size` exceeds the maximum array length of 2^32 - 1.
 	 */
 	toArray(): E[] {
 		const elements = new Array<E>(this.#size);

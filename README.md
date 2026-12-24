@@ -17,10 +17,10 @@ If you are looking for `EvictingCache`, it has been removed as it is its own [pa
 ## Installation
 
 ```bash
-// pnpm 🎉
+# pnpm
 pnpm add @d1g1tal/collections
 
-// npm 😒
+# or npm
 npm install @d1g1tal/collections
 ```
 
@@ -31,12 +31,23 @@ The package is ESM-only and requires Node.js 24.11.1 or newer. Published types s
 For development, use Node.js 24.15.0 or newer and pnpm (version pinned by `packageManager` in `package.json`). The build tool requires Node.js 24.11.1, while the current JSDoc lint tooling requires Node.js 24.15.0. CI runs the full checks on the latest Node.js 24 and 26 releases.
 
 ## Usage
-Both root imports and subpath imports are supported.
+Import classes from the package root:
 
 ```javascript
 import { List } from '@d1g1tal/collections';
-// or
+```
+
+Or use extensionless class subpaths:
+
+```javascript
 import { List } from '@d1g1tal/collections/list';
+import { LinkedMap } from '@d1g1tal/collections/linked-map';
+```
+
+Import shared TypeScript types from the root. The `/types` and `/internal/*` subpaths are not exported.
+
+```ts
+import type { Comparator, Mapper, Predicate, ReadonlyCollection } from '@d1g1tal/collections';
 ```
 
 ## Map Helper Methods
@@ -437,7 +448,9 @@ console.log(inventory.size); // 5 occurrences
 console.log(inventory.uniqueSize); // 2 distinct values
 ```
 
-`add` and `remove` accept a positive safe-integer occurrence count. Removing more occurrences than are present removes the available occurrences without error. `size` counts all occurrences, `uniqueSize` counts distinct elements, and iteration yields each occurrence in element insertion order. Use this instead of storing a separate collection slot for every repeated value when counts are the main thing you need.
+`add` and `remove` accept a positive safe-integer occurrence count. Removing more occurrences than are present removes only those available. `size` counts all occurrences; `uniqueSize` counts distinct elements. Iteration yields each occurrence in element insertion order.
+
+`toArray()` allocates one slot per occurrence and throws `RangeError` if `size` exceeds `2^32 - 1`. For large counts, use `entries()` to iterate `[element, count]` pairs without expanding them.
 
 ### SortedMap and SortedSet
 

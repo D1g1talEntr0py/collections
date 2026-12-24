@@ -94,21 +94,9 @@ fi
 
 The policy script and fixture tests work offline; remote metadata is not needed to generate repository-aware links.
 
-## Correcting the Existing 4.x Release
+## Version 5 history
 
-The incompatible collection changes intended for version 5 were already released under 4.1.0. Changing the release tooling does not reclassify commits behind an existing release tag.
-
-This migration does **not** bump the version, publish, rewrite tags, or regenerate the historical changelog immediately. To establish the correct major-version boundary afterward, prepare a separately reviewed conventional breaking-change commit describing the correction, for example:
-
-```text
-fix(release)!: establish the major-version boundary for collection API changes
-
-BREAKING CHANGE: the collection API incompatibilities documented in
-docs/migration-v5.md require a major release; they were previously shipped
-under 4.1.0.
-```
-
-Preview that commit through the policy script before merging. From the current 4.1.1 release, it should produce 5.0.0. Do not delete, move, or reuse published 4.x tags or npm versions.
+The breaking changes in the [version 5 migration guide](./migration-v5.md) first shipped in 4.1.0. Version 5.0.0 established the intended major-version boundary. Do not move or reuse published tags or npm versions.
 
 ## Verification and Recovery
 

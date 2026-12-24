@@ -11,7 +11,7 @@ Contributors need Node.js 24.15.0 or newer and pnpm (version pinned by `packageM
 
 ## LinkedList constructor
 
-The constructor now accepts an optional iterable followed by the list type as the second parameter, without an options object. Replace the old type-enum argument:
+The constructor now takes an optional iterable first and the list type second. The old `new LinkedList(LinkedList.Type.Doubly)` call iterates the string `'doubly'`, creating a singly linked list of six characters instead of an empty doubly linked list.
 
 ```ts
 // Before
@@ -26,7 +26,7 @@ new LinkedList([1, 2, 3], LinkedList.Type.Doubly);
 
 ## List changes
 
-- `List.remove(value)` returns `undefined` when the value is absent. Check the return value if absence needs to be distinguished.
+- `List.remove(value)` returns `undefined` both when the value is absent and when it removes a stored `undefined`. Check `list.contains(value)` before removal or compare `list.size` before and after.
 - Callback-based methods such as `map`, `filter`, `find`, and `forEach` now pass the `List` itself as the third argument, not its backing array. Use `list.get(index)` and `list.size` instead of array indexing and `.length`, or call `list.toArray()` for a shallow copy. Reducers receive the `List` as their fourth argument.
 - `List.insert(index, value)` throws `RangeError` when `index < 0` or `index > list.size`, rather than applying array-splice clamping. Inserting at `list.size` appends.
 - `List.valueOf()` was removed; use `List.toArray()` for a shallow array copy.
@@ -76,6 +76,8 @@ The same distinction applies to `SetMultiMap`.
 Default sorting uses a shared natural comparator: when both operands are numbers, they are compared numerically; otherwise their string representations are compared in JavaScript code-unit order. String ordering is locale-independent, unlike `localeCompare`. This affects `List.sort()` and `toSorted()`, and the default ordering of `PriorityQueue`, `SortedMap`, and `SortedSet`.
 
 For numeric comparisons, `NaN` sorts after every other number (including `Infinity`), and two `NaN` values compare equal. Pass an explicit comparator when you need different behavior or locale-aware ordering, for example `list.sort((a, b) => a.localeCompare(b))` for a list of strings.
+
+Mixing numbers and strings can make the default order non-transitive. Use a [consistent comparator](../README.md#sortedmap-and-sortedset) for mixed inputs. `List.sort()` and `List.toSorted()` use native array sorting, which places `undefined` after defined values without passing it to the comparator.
 
 ## Map prototype side effects
 

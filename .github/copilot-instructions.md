@@ -14,7 +14,7 @@ pnpm test:watch       # watch mode
 pnpm test:coverage    # coverage → tests/coverage/
 ```
 
-Tests are excluded from ESLint. Coverage excludes `src/index.ts`.
+Tests are excluded from ESLint. Coverage excludes `src/index.ts` and `src/types.ts`.
 
 ## Architecture
 
@@ -34,9 +34,9 @@ Each collection is a **standalone class** in its own file (`src/<name>.ts`) with
 
 **Internal helpers** belong in `src/internal/`. Do not export them from `src/index.ts`; package exports intentionally exclude `@d1g1tal/collections/internal/*`.
 
-**Fluent API** — mutating methods (`add`, `set`, `insert`, `remove`, …) return `this` for chaining.
+**Return values** — follow each method's contract. `List.add` and `MultiSet.remove` return `this`; `List.remove` returns the removed element or `undefined`, `List.removeIf` returns a count, and `LinkedMap.delete` returns a boolean.
 
-**Error handling** — throw `RangeError` for out-of-bounds or invalid-index conditions. No other error types are used internally.
+**Error handling** — positional list mutations throw `RangeError` for invalid indices; out-of-bounds `get` calls return `undefined`.
 
 **JSDoc** is required on every public method. Use the TypeScript JSDoc style:
 - No `{Type}` annotations inside JSDoc tags — TypeScript types are the source of truth.
@@ -45,12 +45,7 @@ Each collection is a **standalone class** in its own file (`src/<name>.ts`) with
 
 **Linting** enforces `jsdoc/no-types` — the rule will fail if you add type annotations to `@param`/`@returns`.
 
-**Exports map** supports both root imports and per-file subpath imports:
-```ts
-import { List } from '@d1g1tal/collections';
-import { List } from '@d1g1tal/collections/list';
-```
-When adding a new collection, register it in both `src/index.ts` and `package.json#exports`.
+**Exports** — add new collections to `src/index.ts`. The `./*` wildcard in `package.json` already maps extensionless subpaths such as `@d1g1tal/collections/list`. `./types` and `./internal/*` are blocked; import public types from the package root.
 
 The package requires Node.js 24.11.1 or newer. Development requires Node.js 24.15.0 or newer because of the JSDoc lint tooling; the build tool requires Node.js 24.11.1 and uses native `await using` syntax. CI runs the full checks on the latest Node.js 24 and 26 releases, not the exact package minimum.
 
