@@ -451,7 +451,17 @@ console.log(thresholds.ceiling(15)); // 20
 console.log([...thresholds.range(10, 30)]); // [10, 20]
 ```
 
-Both types use the shared natural comparator by default: numbers compare numerically, while other values compare by their string representations using locale-independent JavaScript code-unit order. Pass a comparator when you need a different ordering, such as locale-aware text comparison. Comparator equality (`compare(a, b) === 0`) defines duplicate keys or values; for `SortedMap`, setting a comparator-equivalent key updates its value while retaining the original key. `range(from, to)` includes `from` and excludes `to`; navigation methods return entries for `SortedMap` and values for `SortedSet`. Binary-search lookups and navigation are O(log n), but insertion and deletion are O(n) because entries live in sorted arrays. Choose them for ordered navigation and range queries when those reads matter more than frequent updates.
+`range(from, to)` is live and lazy. It includes `from` and excludes `to` in comparator order. Insertions and deletions during traversal can skip or repeat in-range items. Navigation and ranges yield entries for `SortedMap` and values for `SortedSet`.
+
+The default comparator shared with `List` and `PriorityQueue` compares two numbers numerically and all other pairs as strings in JavaScript code-unit order. Mixing numbers and strings can break transitivity and cause lookups to miss stored items. Choose one consistent order for mixed inputs, for example:
+
+```javascript
+const byText = (a, b) => String(a).localeCompare(String(b), 'en');
+const ids = new SortedSet([2, 10, '15', '2'], byText);
+console.log([...ids]); // [10, '15', 2]
+```
+
+Comparator equality defines duplicates, so `2` and `'2'` are equivalent here. `SortedMap` updates the value of an equivalent key but retains the original key.
 
 ### Low-Level Primitives
 

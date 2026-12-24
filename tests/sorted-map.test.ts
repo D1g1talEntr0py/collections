@@ -89,6 +89,43 @@ describe('SortedMap', () => {
 		expect([ ...map.range(0, 10) ]).toEqual(map.toArray());
 	});
 
+	it('starts ranges lazily and yields live tuple copies up to the original end index', () => {
+		const map = new SortedMap([ [ 3, 'c' ], [ 5, 'e' ] ]);
+		const range = map.range(1, 6);
+		map.set(1, 'a');
+
+		const first = range.next();
+		expect(first.value).toEqual([ 1, 'a' ]);
+		if (!first.done) { first.value[1] = 'changed' }
+		expect(map.get(1)).toBe('a');
+
+		map.set(2, 'b').set(3, 'updated');
+		expect([ ...range ]).toEqual([ [ 2, 'b' ], [ 3, 'updated' ] ]);
+	});
+
+	it('stops a live range when the map is cleared', () => {
+		const map = new SortedMap([ [ 1, 'a' ], [ 2, 'b' ] ]);
+		const range = map.range(1, 3);
+
+		expect(range.next().value).toEqual([ 1, 'a' ]);
+		map.clear();
+		expect(range.next().done).toBe(true);
+	});
+
+	it('rechecks both descending key bounds after deletions and insertions', () => {
+		const map = new SortedMap([ [ 4, 'd' ], [ 3, 'c' ], [ 2, 'b' ], [ 1, 'a' ] ], (left, right) => right - left);
+		const shrinking = map.range(4, 1);
+
+		expect(shrinking.next().value).toEqual([ 4, 'd' ]);
+		map.delete(4);
+		expect([ ...shrinking ]).toEqual([ [ 2, 'b' ] ]);
+
+		const growing = map.range(3, 0);
+		expect(growing.next().value).toEqual([ 3, 'c' ]);
+		map.set(4, 'd').set(5, 'e');
+		expect([ ...growing ]).toEqual([ [ 3, 'c' ] ]);
+	});
+
 	it('returns independent entry tuples and supports fluent clearing', () => {
 		const map = new SortedMap([ [ 1, 'one' ] ]);
 		const entry = map.firstEntry()!;

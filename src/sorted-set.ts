@@ -158,6 +158,8 @@ export class SortedSet<E> implements Iterable<E> {
 
 	/**
 	 * Iterates over values in the comparator-defined half-open range `[from, to)`.
+	 * Iteration is live, with the end index fixed on the first `next()` call.
+	 * Structural changes may skip or revisit values within the range.
 	 * @param from Inclusive lower boundary.
 	 * @param to Exclusive upper boundary.
 	 * @returns An iterator over values in the range.
@@ -168,7 +170,12 @@ export class SortedSet<E> implements Iterable<E> {
 
 		const end = this.#lowerBound(to);
 
-		for (let index = this.#lowerBound(from); index < end; index++) { yield this.#values[index] as E }
+		for (let index = this.#lowerBound(from); index < end && index < this.#values.length; index++) {
+			const value = this.#values[index]!;
+
+			if (this.#comparator(value, to) >= 0) { return }
+			if (this.#comparator(value, from) >= 0) { yield value }
+		}
 	}
 
 	/**

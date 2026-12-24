@@ -204,6 +204,8 @@ export class SortedMap<K, V> implements Iterable<[K, V]> {
 
 	/**
 	 * Iterates over entries in the comparator-defined half-open key range `[from, to)`.
+	 * Iteration is live, with the end index fixed on the first `next()` call.
+	 * Structural changes may skip or revisit entries within the range.
 	 * @param from Inclusive lower boundary.
 	 * @param to Exclusive upper boundary.
 	 * @returns An iterator over entries in the range.
@@ -214,7 +216,12 @@ export class SortedMap<K, V> implements Iterable<[K, V]> {
 
 		const end = this.#lowerBound(to);
 
-		for (let index = this.#lowerBound(from); index < end; index++) { yield this.#copyEntry(index) }
+		for (let index = this.#lowerBound(from); index < end && index < this.#entries.length; index++) {
+			const key = this.#entries[index]![0];
+
+			if (this.#comparator(key, to) >= 0) { return }
+			if (this.#comparator(key, from) >= 0) { yield this.#copyEntry(index) }
+		}
 	}
 
 	/**

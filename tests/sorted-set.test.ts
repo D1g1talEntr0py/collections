@@ -89,6 +89,39 @@ describe('SortedSet', () => {
 		expect([ ...set.range(0, 10) ]).toEqual([ 1, 2, 3, 4, 5 ]);
 	});
 
+	it('starts ranges lazily and yields live values up to the original end index', () => {
+		const set = new SortedSet([ 3, 5 ]);
+		const range = set.range(1, 6);
+		set.add(1);
+
+		expect(range.next().value).toBe(1);
+		set.add(2);
+		expect([ ...range ]).toEqual([ 2, 3 ]);
+	});
+
+	it('stops a live range when the set is cleared', () => {
+		const set = new SortedSet([ 1, 2 ]);
+		const range = set.range(1, 3);
+
+		expect(range.next().value).toBe(1);
+		set.clear();
+		expect(range.next().done).toBe(true);
+	});
+
+	it('rechecks both descending bounds after deletions and insertions', () => {
+		const set = new SortedSet([ 4, 3, 2, 1 ], (left, right) => right - left);
+		const shrinking = set.range(4, 1);
+
+		expect(shrinking.next().value).toBe(4);
+		set.delete(4);
+		expect([ ...shrinking ]).toEqual([ 2 ]);
+
+		const growing = set.range(3, 0);
+		expect(growing.next().value).toBe(3);
+		set.add(4).add(5);
+		expect([ ...growing ]).toEqual([ 3 ]);
+	});
+
 	it('matches a sorted-array model through a fixed-seed operation sequence', () => {
 		const set = new SortedSet<number>();
 		const model: number[] = [];
