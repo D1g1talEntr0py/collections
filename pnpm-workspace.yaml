@@ -1,5 +1,2 @@
 allowBuilds:
   esbuild: true
-minimumReleaseAgeExclude:
-  - '@d1g1tal/tsbuild@4.0.3'
-  - magic-string@1.5.3
