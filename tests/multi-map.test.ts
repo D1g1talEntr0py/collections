@@ -174,6 +174,24 @@ describe('MultiMap', () => {
 	});
 
 	describe('deleteValue', () => {
+		it('removes the first NaN and deletes the key after the last value', () => {
+			const map = new MultiMap<string, number>().add('key', NaN).add('key', 0).add('key', NaN);
+
+			expect(map.deleteValue('key', NaN)).toBe(true);
+			expect(map.get('key')?.toArray()).toEqual([0, NaN]);
+			expect(map.deleteValue('key', -0)).toBe(true);
+			expect(map.deleteValue('key', NaN)).toBe(true);
+			expect(map.has('key')).toBe(false);
+		});
+
+		it('preserves an explicitly stored empty bucket on a miss', () => {
+			const bucket = new List<string>();
+			multiMap.set('key', bucket);
+
+			expect(multiMap.deleteValue('key', 'missing')).toBe(false);
+			expect(multiMap.get('key')).toBe(bucket);
+		});
+
 		it('should remove a value from a key', () => {
 			multiMap.add('key1', 'value1');
 			multiMap.deleteValue('key1', 'value1');

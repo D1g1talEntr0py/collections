@@ -82,6 +82,7 @@ export class SetMultiMap<K, V> extends Map<K, Set<V>> {
 
 	/**
 	 * Removes a specific value from a key.
+	 * Removes the key only when its last value is successfully deleted.
 	 * `undefined` is treated as a value; use the inherited `delete(key)` to remove the whole key.
 	 * @param key The key to remove the value from.
 	 * @param value The value to remove.
@@ -93,7 +94,7 @@ export class SetMultiMap<K, V> extends Map<K, Set<V>> {
 		if (values) {
 			const deleted = values.delete(value);
 
-			if (values.size === 0) { super.delete(key) }
+			if (deleted && values.size === 0) { super.delete(key) }
 
 			return deleted;
 		}

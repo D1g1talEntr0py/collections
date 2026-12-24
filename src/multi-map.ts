@@ -72,7 +72,8 @@ export class MultiMap<K, V> extends Map<K, List<V>> {
 	}
 
 	/**
-	 * Removes one occurrence of a specific value from a key.
+	 * Removes the first matching value, treating NaN as equal to NaN.
+	 * Removes the key only when its last value is successfully deleted.
 	 * `undefined` is treated as a value; use the inherited `delete(key)` to remove the whole key.
 	 * @param key The key to remove the value from.
 	 * @param value The value to remove.
@@ -81,19 +82,15 @@ export class MultiMap<K, V> extends Map<K, List<V>> {
 	deleteValue(key: K, value: V): boolean {
 		const values = super.get(key);
 
-		if (values) {
-			const index = values.indexOf(value);
+		if (!values) { return false }
 
-			if (index === -1) { return false }
+		const size = values.size;
+		values.remove(value);
 
-			values.removeAt(index);
+		if (values.size === size) { return false }
+		if (values.size === 0) { super.delete(key) }
 
-			if (values.size === 0) { super.delete(key) }
-
-			return true;
-		}
-
-		return false;
+		return true;
 	}
 
 	/**

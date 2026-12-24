@@ -55,6 +55,8 @@ For `MultiMap` and `SetMultiMap`, `defaultValue`/`compute` must be a collection 
 
 Use `add(key, value)` on `MultiMap` and `SetMultiMap` to append a single value to the collection for a key, creating it if necessary.
 
+For both multimaps, `size` counts keys. Reading `valueCount` sums the current bucket sizes in O(keys). `MultiMap` counts repeated values; `SetMultiMap` counts a value once per key, not once across the whole map.
+
 ## Collection Types
 
 | Type | Best for | Why use it |
@@ -333,7 +335,7 @@ console.log(Array.from(teamRoles));
 // ['maintainer', 'reviewer']
 ```
 
-`SetMultiMap.deleteValue(key, value)` removes only that association, including an `undefined` value. Use `delete(key)` to remove the entire key. `valueCount` returns the number of stored key/value associations, and `flatValues()` iterates them in key and value insertion order.
+`SetMultiMap.deleteValue(key, value)` removes only that association, including an `undefined` value. Use `delete(key)` to remove the entire key. `flatValues()` iterates values in key and value insertion order.
 
 ### Stack
 

@@ -159,6 +159,14 @@ describe('SetMultiMap', () => {
 	});
 
 	describe('deleteValue', () => {
+		it('preserves an explicitly stored empty bucket on a miss', () => {
+			const bucket = new Set<string>();
+			multiMap.set('key', bucket);
+
+			expect(multiMap.deleteValue('key', 'missing')).toBe(false);
+			expect(multiMap.get('key')).toBe(bucket);
+		});
+
 		it('should remove a value from a key', () => {
 			multiMap.add('key1', 'value1');
 			multiMap.deleteValue('key1', 'value1');
