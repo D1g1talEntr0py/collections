@@ -71,6 +71,15 @@ describe('SortedSet', () => {
 		expect(new SortedSet([ 3, undefined, 1, undefined ], compare).toArray()).toEqual([ undefined, 1, 3 ]);
 	});
 
+	it('keeps the first equivalent value when undefined compares equal to zero', () => {
+		const compare = (left: number | undefined, right: number | undefined): number => (left ?? 0) - (right ?? 0);
+		const set = new SortedSet([ 2, undefined, 0, -1, undefined ], compare);
+
+		expect(set.toArray()).toStrictEqual([ -1, undefined, 2 ]);
+		expect([ ...set.range(0, 2) ]).toStrictEqual([ undefined ]);
+		expect(new SortedSet([ 2, 0, undefined, -1, 0 ], compare).toArray()).toStrictEqual([ -1, 0, 2 ]);
+	});
+
 	it('sorts numeric NaN values consistently and treats duplicate NaN values as equal', () => {
 		const set = new SortedSet([ Number.NaN, 2, Number.NaN, 1 ]);
 

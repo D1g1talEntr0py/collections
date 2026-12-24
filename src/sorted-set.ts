@@ -13,6 +13,7 @@ export class SortedSet<E> implements Iterable<E> {
 
 	/**
 	 * Creates a sorted set, optionally initialized from an iterable.
+	 * Keeps the first value of each comparator-equivalent group.
 	 * @param iterable Values to add to the set.
 	 * @param comparator Comparator defining value order and equality.
 	 */
@@ -21,13 +22,18 @@ export class SortedSet<E> implements Iterable<E> {
 
 		if (iterable !== undefined) {
 			const values = Array.from(iterable);
+			const input: readonly (E | undefined)[] = values;
 
-			// Array#sort places undefined last without consulting the comparator, so those inputs use ordered insertion.
-			if (values.includes(undefined as E)) {
-				for (const value of values) { this.add(value) }
+			// Array#sort bypasses the comparator for undefined, so wrap values only for those inputs.
+			if (input.includes(undefined)) {
+				const sorted = values.map((value) => ({ value })).sort((left, right) => comparator(left.value, right.value));
+
+				for (let index = 0; index < sorted.length; index++) { values[index] = sorted[index]!.value }
 			} else {
-				this.#values = SortedSet.#sortedUnique(values.sort(comparator), comparator);
+				values.sort(comparator);
 			}
+
+			this.#values = SortedSet.#sortedUnique(values, comparator);
 		}
 	}
 
