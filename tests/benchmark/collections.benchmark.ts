@@ -16,6 +16,8 @@ import {
 
 const SIZE = 10_000;
 const source = Array.from({ length: SIZE }, (_, index) => index);
+// The stride is coprime to both fixture sizes (250 and 10,000).
+const shuffled = source.slice().sort((left, right) => ((left * 7919) % SIZE) - ((right * 7919) % SIZE));
 const first = (value: number): boolean => value === 0;
 const missing = (value: number): boolean => value === -1;
 
@@ -152,7 +154,7 @@ const LIST_MUTABLE_SIZE = 250;
 
 const listSource: ReadonlyArray<number> = Array.from({ length: LIST_SIZE }, (_, index) => index);
 const mutableListSource: number[] = listSource.slice(0, LIST_MUTABLE_SIZE);
-const unsortedList: number[] = Array.from({ length: LIST_MUTABLE_SIZE }, () => (Math.random() * LIST_MUTABLE_SIZE) | 0);
+const unsortedList = mutableListSource.map((value) => (value * 7919) % LIST_MUTABLE_SIZE);
 
 const numeric = (a: number, b: number): number => a - b;
 
@@ -627,26 +629,42 @@ group('MultiSet count', () => {
 	});
 });
 
+// Probe every even key and its adjacent missing odd key in the same permuted order.
+const hits = unsortedList.map((value) => value * 2);
+const misses = hits.map((key) => key + 1);
+const lookups = [ [ 'hit', hits ], [ 'miss', misses ] ] as const;
+
 group('SortedMap lookup', () => {
-	const entries = source.slice(0, 250).map((value) => [ value, value ] as const);
+	const entries = hits.map((value) => [ value, value ] as const);
 	const map = new Map(entries);
 	const sortedMap = new SortedMap(entries);
 
-	summary(() => {
-		bench('SortedMap#get', () => do_not_optimize(sortedMap.get(125)));
-		bench('Map#get', () => do_not_optimize(map.get(125))).baseline(true);
-	});
+	for (const [ kind, keys ] of lookups) {
+		summary(() => {
+			bench(`SortedMap#get ${kind}`, () => {
+				for (const key of keys) { do_not_optimize(sortedMap.get(key)) }
+			});
+			bench(`Map#get ${kind}`, () => {
+				for (const key of keys) { do_not_optimize(map.get(key)) }
+			}).baseline(true);
+		});
+	}
 });
 
 group('SortedSet lookup', () => {
-	const smallSource = source.slice(0, 250);
-	const set = new Set(smallSource);
-	const sortedSet = new SortedSet(smallSource.slice().reverse());
+	const set = new Set(hits);
+	const sortedSet = new SortedSet(hits);
 
-	summary(() => {
-		bench('SortedSet#has', () => do_not_optimize(sortedSet.has(125)));
-		bench('Set#has', () => do_not_optimize(set.has(125))).baseline(true);
-	});
+	for (const [ kind, keys ] of lookups) {
+		summary(() => {
+			bench(`SortedSet#has ${kind}`, () => {
+				for (const key of keys) { do_not_optimize(sortedSet.has(key)) }
+			});
+			bench(`Set#has ${kind}`, () => {
+				for (const key of keys) { do_not_optimize(set.has(key)) }
+			}).baseline(true);
+		});
+	}
 });
 
 group('List flatMap', () => {
@@ -685,9 +703,11 @@ group('LinkedList snapshot', () => {
 group('MultiSet snapshot', () => {
 	const multiSet = new MultiSet<number>();
 	for (let value = 0; value < SIZE / 10; value++) { multiSet.add(value, 10) }
+	const expanded = source.map((index) => Math.floor(index / 10));
+	assert.deepEqual(multiSet.toArray(), expanded);
 
 	summary(() => {
-		bench('Array#spread copy', () => do_not_optimize([ ...source ])).baseline(true);
+		bench('Array#spread expanded', () => do_not_optimize([ ...expanded ])).baseline(true);
 		bench('MultiSet#toArray', () => do_not_optimize(multiSet.toArray()));
 	});
 });
@@ -718,15 +738,17 @@ group('LinkedList value iterator creation', () => {
 });
 
 group('SortedSet construction', () => {
-	const shuffled = source.slice().sort((left, right) => ((left * 7919) % SIZE) - ((right * 7919) % SIZE));
+	const descending = source.slice(0, 4_000).reverse();
+	const withUndefined = descending.map((value) => value === 0 ? undefined : value);
+	const duplicates = withUndefined.map((value) => value === undefined ? undefined : value % 32);
 
-	summary(() => {
-		bench('new SortedSet(shuffled)', () => do_not_optimize(new SortedSet(shuffled, numeric)));
-	});
+	bench('new SortedSet(shuffled)', () => do_not_optimize(new SortedSet(shuffled, numeric)));
+	bench('new SortedSet(descending)', () => do_not_optimize(new SortedSet(descending)));
+	bench('new SortedSet(descending + undefined)', () => do_not_optimize(new SortedSet(withUndefined)));
+	bench('new SortedSet(duplicates + undefined)', () => do_not_optimize(new SortedSet(duplicates)));
 });
 
 group('SortedMap construction', () => {
-	const shuffled = source.slice().sort((left, right) => ((left * 7919) % SIZE) - ((right * 7919) % SIZE));
 	const shuffledEntries = shuffled.map((value) => [ value, value ] as [number, number]);
 
 	summary(() => {
@@ -735,16 +757,25 @@ group('SortedMap construction', () => {
 });
 
 group('PriorityQueue push and pop', () => {
-	const shuffled = source.slice().sort((left, right) => ((left * 7919) % SIZE) - ((right * 7919) % SIZE));
+	const pushPop = (): number => {
+		const queue = new PriorityQueue<number>([], numeric);
+		for (const value of shuffled) { queue.push(value) }
+
+		let checksum = 0;
+		let position = 0;
+		for (let value = queue.pop(); value !== undefined; value = queue.pop()) {
+			checksum += ++position * value;
+		}
+
+		return checksum;
+	};
+	assert.equal(pushPop(), source.reduce((total, value, index) => total + (index + 1) * value, 0));
 
 	summary(() => {
-		bench('PriorityQueue#push/pop', () => {
-			const queue = new PriorityQueue<number>([], numeric);
-			for (const value of shuffled) { queue.push(value) }
-			while (queue.pop() !== undefined);
-			do_not_optimize(queue);
-		});
+		bench('PriorityQueue#push/pop', () => do_not_optimize(pushPop()));
 	});
 });
 
-await run({ colors: true });
+// With prebuilt dist: BENCH_FILTER='^SortedSet#has hit$' node --expose-gc tests/benchmark/collections.benchmark.ts
+const filter = process.env.BENCH_FILTER;
+await run({ colors: true, filter: filter ? new RegExp(filter) : /.*/ });
