@@ -3,6 +3,110 @@
 All commits are included below, grouped by release and change type.
 
 
+## [6.0.0](https://github.com/D1g1talEntr0py/collections/compare/v5.0.2...v6.0.0) - 2026-12-24
+
+
+
+
+
+
+### Breaking Changes
+
+* **node:** make node storage private ([5927abe](https://github.com/D1g1talEntr0py/collections/commit/5927abefd98c922b35997a32b9a133049bf5a05b))
+
+> Replace subclass access to $value, $previous, and $next
+with the value, previous, and next accessors. Object spread and JSON
+serialization no longer expose the backing fields.
+
+
+
+
+
+
+
+
+
+### Bug Fixes
+
+* **list:** handle self-appends and invalid indices ([9d68938](https://github.com/D1g1talEntr0py/collections/commit/9d6893835c59dcb1875ce8a70958067749271405))
+
+
+* **multimap:** preserve buckets when value deletion misses ([c24c8ac](https://github.com/D1g1talEntr0py/collections/commit/c24c8acf7392f4ba7084430f5881bf4e5b4c784d))
+
+
+* **priority-queue:** restore heap order after comparator errors ([2501af1](https://github.com/D1g1talEntr0py/collections/commit/2501af118c91883c0b964be3a3ee2e2801a3ee0b))
+
+
+* **sorted:** keep live range iteration within bounds ([2b39a51](https://github.com/D1g1talEntr0py/collections/commit/2b39a51d7e1c961d173e926ec39197ea3ce5c2af))
+
+
+* **iterators:** release linked collections on completion ([fb34b98](https://github.com/D1g1talEntr0py/collections/commit/fb34b989699ad79b28a73d0f3cf6c86f8e75bd6c))
+
+
+* **hooks:** validate only the commit subject ([2c96779](https://github.com/D1g1talEntr0py/collections/commit/2c9677932fc774903211391246e0acd79e55dae7))
+
+
+
+
+
+
+
+
+
+
+
+
+### Documentation
+
+* clarify collection contracts and release history ([9faa332](https://github.com/D1g1talEntr0py/collections/commit/9faa3322afea669ee761fab97944705916e0fbf4))
+
+
+
+
+
+
+
+
+
+### Chores
+
+* **deps:** refresh dev dependencies and remove release-age exemptions ([5555749](https://github.com/D1g1talEntr0py/collections/commit/5555749cf545b8098b000e7394f58516df0a5d2e))
+
+
+* **ci:** limit credentials and verify lcov reporting ([43410c6](https://github.com/D1g1talEntr0py/collections/commit/43410c6a7ec160247b9673442c6c80ee615526ff))
+
+
+
+
+
+
+### Code Refactoring
+
+* **sorted-set:** batch-sort inputs containing undefined ([a73b9ef](https://github.com/D1g1talEntr0py/collections/commit/a73b9ef41de3aed5400020a556ce860dc986650f))
+
+
+
+
+
+
+### Tests
+
+* **benchmark:** make collection workloads reproducible ([ef3ac14](https://github.com/D1g1talEntr0py/collections/commit/ef3ac14bd994de875eceec4afa93577243665230))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ## [5.0.2](https://github.com/D1g1talEntr0py/collections/compare/v5.0.1...v5.0.2) - 2026-12-23
 
 
@@ -46,6 +150,9 @@ All commits are included below, grouped by release and change type.
 ### Chores
 
 * **vscode:** enable the TypeScript native preview language service ([3a62385](https://github.com/D1g1talEntr0py/collections/commit/3a62385755d35875d502af08942ca7eed5d28fef))
+
+
+* **release:** 5.0.2 [skip ci] ([e51c385](https://github.com/D1g1talEntr0py/collections/commit/e51c385eb8cc157917944792fd5638695ef4111f))
 
 
 
