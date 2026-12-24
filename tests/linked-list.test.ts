@@ -639,6 +639,30 @@ describe('LinkedList iterable construction and methods', () => {
 		expect(arrays.toArray()).toEqual([ [ 1, 2 ], [ 3, 4 ] ]);
 	});
 
+	it.each([ LinkedList.Type.Singly, LinkedList.Type.Doubly ])('bounds direct self-append on a %s list', (type) => {
+		const list = new LinkedList<number>([], type);
+		expect(list.addAllFrom(list).size).toBe(0);
+		list.addAll(1, 2, 1);
+		// Allow one extra read so a live self-append fails without hanging.
+		list[Symbol.iterator] = () => list.values().take(4);
+		expect(list.addAllFrom(list)).toBe(list);
+		expect(list.toArray()).toEqual([ 1, 2, 1, 1, 2, 1 ]);
+	});
+
+	it.each([ LinkedList.Type.Singly, LinkedList.Type.Doubly ])('rejects invalid indices without changing a %s list', (type) => {
+		const list = new LinkedList([ 1, 2 ], type);
+
+		for (const index of [ 1.5, NaN, Infinity, -Infinity ]) {
+			expect(list.get(index)).toBeUndefined();
+			expect(() => list.set(index, 4)).toThrow(RangeError);
+			expect(() => list.insert(index, 4)).toThrow(RangeError);
+		}
+
+		expect(list.toArray()).toEqual([ 1, 2 ]);
+		list.insert(list.size, 3);
+		expect(Array.from(list.descendingValues())).toEqual([ 3, 2, 1 ]);
+	});
+
 	it('streams iterable values through addAllFrom', () => {
 		const list = new LinkedList<number>();
 		const observedSizes: number[] = [];
@@ -667,9 +691,21 @@ describe('LinkedList iterable construction and methods', () => {
 		expect(list.find((value, index, currentList) => value === 1 && index === 2 && currentList === list)).toBe(1);
 		expect(list.find((value) => value > 3)).toBeUndefined();
 		expect(list.lastIndexOf(1)).toBe(2);
+		expect(list.lastIndexOf(3)).toBe(3);
 		expect(list.lastIndexOf(9)).toBe(-1);
 		expect(list.peekFirst()).toBe(1);
 		expect(list.peekLast()).toBe(3);
+		expect(list.addLast(NaN).lastIndexOf(NaN)).toBe(-1);
+	});
+
+	it('find returns the tested value even when the predicate replaces it', () => {
+		const list = new LinkedList([ 1, 2 ]);
+
+		expect(list.find((value, index) => {
+			list.set(index, 9);
+			return value === 2;
+		})).toBe(2);
+		expect(list.toArray()).toEqual([ 9, 9 ]);
 	});
 
 	it('preserves stored null and distinguishes absent values', () => {

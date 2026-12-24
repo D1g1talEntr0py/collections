@@ -131,7 +131,11 @@ backlog.forEach((step) => {
 
 ```
 
-`List` wraps a JavaScript array, so indexed reads are constant-time while inserting or removing near the front or middle shifts later elements. It is not intended to replace native arrays, but provides a fluent collection API. It also provides array-style methods such as `at`, `slice`, `filter`, `map`, `flatMap`, `find`, `findLast`, `findLastIndex`, `every`, `some`, `removeIf`, `toSorted`, and `reduce`. Callback arguments are `(element, index, list)`; the third argument is the `List`, not its backing array. Methods that create results return a `List`, and `map` preserves the mapped element type. `addAllFrom(iterable)` appends large or streaming inputs without expanding them into function arguments.
+`List` wraps an array: indexed reads are constant-time, while inserting or removing near the front or middle shifts later elements. `addAllFrom(iterable)` streams values without spreading them into arguments. If the source is a live iterator over the same list, take a snapshot first, e.g. `list.addAllFrom(list.toArray())`.
+
+- `filter`, `map`, and `flatMap` return new lists. Their callbacks receive `(element, index, list)`, where `list` is the `List` itself.
+- `reduce` calls `(accumulator, element, index, list)` and returns the final accumulator. `removeIf` returns the number removed.
+- `sort()` mutates and returns the same list; `toSorted()` returns a sorted copy. Both use native array sorting, which places `undefined` after defined values without passing it to the comparator.
 
 ```javascript
 const completed = backlog
@@ -142,7 +146,7 @@ console.log(completed.toArray());
 // ['TRIAGE', 'DESIGN', 'SHIP']
 ```
 
-`List.keys()`, `List.values()`, and `List.entries()` return the corresponding native array iterators. `LinkedList` and `LinkedMap` expose iterators over their linked nodes, so `for...of`, `keys()`, `values()`, and `entries()` do not allocate an intermediate array.
+`List.keys()`, `List.values()`, and `List.entries()` return native array iterators. `for...of` yields values.
 
 ### LinkedList
 

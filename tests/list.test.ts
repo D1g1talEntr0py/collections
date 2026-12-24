@@ -49,6 +49,25 @@ describe('List class', () => {
 	});
 
 	describe('addAllFrom method', () => {
+		it('appends the original contents exactly once on direct self-input', () => {
+			list.clear();
+			expect(list.addAllFrom(list).size).toBe(0);
+			list.addAll(1, 2, 1);
+			// Allow one extra read so a live self-append fails without hanging.
+			list[Symbol.iterator] = () => list.values().take(4);
+			expect(list.addAllFrom(list)).toBe(list);
+			expect(list.toArray()).toEqual([1, 2, 1, 1, 2, 1]);
+		});
+
+		it('appends independent generators incrementally', () => {
+			function* values(): Generator<number> {
+				yield 4;
+				yield list.size;
+			}
+
+			expect(list.addAllFrom(values()).toArray()).toEqual([1, 2, 3, 4, 4]);
+		});
+
 		it('should append 200,000 iterable values without call-site argument spreading', () => {
 			const elements = Array.from({ length: 200_000 }, (_, index) => index);
 
@@ -56,6 +75,16 @@ describe('List class', () => {
 			expect(list.size).toBe(200_003);
 			expect(list.get(200_002)).toBe(199_999);
 		});
+	});
+
+	it.each([1.5, NaN, Infinity, -Infinity])('rejects invalid index %s without modifying the list', (index) => {
+		expect(() => list.insert(index, 4)).toThrow(RangeError);
+		expect(() => list.set(index, 4)).toThrow(RangeError);
+		expect(() => list.removeAt(index)).toThrow(RangeError);
+		expect(list.get(index)).toBeUndefined();
+		expect(list.toArray()).toEqual(initialItems);
+		expect(list.clear().add(5).get(0)).toBe(5);
+		expect(list.get(index)).toBeUndefined();
 	});
 
 	describe('insert method', () => {
@@ -76,6 +105,17 @@ describe('List class', () => {
 	});
 
 	describe('remove method', () => {
+		it('removes the first NaN without changing strict index searches', () => {
+			const values = new List([NaN, -0, NaN]);
+
+			expect(values.contains(NaN)).toBe(true);
+			expect(values.indexOf(NaN)).toBe(-1);
+			expect(values.lastIndexOf(NaN)).toBe(-1);
+			expect(values.remove(NaN)).toBeNaN();
+			expect(values.toArray()).toEqual([-0, NaN]);
+			expect(values.remove(0)).toBe(-0);
+		});
+
 		it('should remove an item from the list', () => {
 			list.remove(2);
 			expect(list.toArray()).toEqual([1, 3]);
@@ -624,7 +664,7 @@ describe('List class', () => {
 
 	describe('callback methods when the list is mutated during iteration', () => {
 		type Visit = [ number | undefined, number ];
-		type Mutation = 'grows' | 'shrinks';
+		type Mutation = 'grows' | 'shrinks' | 'sparse';
 
 		const methods = [ 'every', 'some', 'filter', 'find', 'findIndex', 'findLast', 'findLastIndex', 'map', 'flatMap', 'forEach', 'reduce' ] as const;
 
@@ -650,7 +690,7 @@ describe('List class', () => {
 				? (mutation === 'grows' ? () => array.push(99) : () => array.pop())
 				: (mutation === 'grows' ? () => list.add(99) : () => list.removeLast());
 			const callback = (element: number | undefined, index: number) => {
-				if (visits.push([ element, index ]) === 1) { mutate() }
+				if (visits.push([ element, index ]) === 1 && mutation !== 'sparse') { mutate() }
 
 				return results[method](element, index);
 			};
@@ -662,18 +702,39 @@ describe('List class', () => {
 
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			const source: any = target === 'array' ? array : list;
-			const result = method === 'reduce' ? source.reduce(reducer, 0) : source[method](callback);
+			const input = mutation === 'sparse' ? source.map((element: number, index: number) => {
+				if (index === 0) { mutate() }
+
+				return index === 1 ? undefined : element;
+			}) : source;
+			const result = method === 'reduce' ? input.reduce(reducer, 0) : input[method](callback);
 
 			return { visits, result: result instanceof List ? result.toArray() : result, contents: target === 'array' ? array.slice() : list.toArray() };
 		};
 
 		for (const method of methods) {
+			it(`${method} matches native Array on a sparse map result with explicit undefined`, () => {
+				expect(run(method, 'sparse', 'list')).toStrictEqual(run(method, 'sparse', 'array'));
+			});
+
 			for (const mutation of [ 'grows', 'shrinks' ] as const) {
 				it(`${method} matches native Array behavior when the callback ${mutation} the list`, () => {
 					expect(run(method, mutation, 'list')).toEqual(run(method, mutation, 'array'));
 				});
 			}
 		}
+
+		it('initializes an unseeded reduction from the first present index', () => {
+			const sparse = list.map((value, _index, source) => {
+				source.clear();
+				return value;
+			}).reverse();
+
+			expect(sparse.reduce((sum, value) => sum + value)).toBe(1);
+			const holes = sparse.slice(0, 2);
+			expect(() => holes.reduce((sum, value) => sum + value)).toThrow(RangeError);
+			expect(holes.reduce((sum, value) => sum + value, 7)).toBe(7);
+		});
 
 		it('flatMap flattens arrays one level like native Array, skipping holes and keeping non-array values', () => {
 			// eslint-disable-next-line no-sparse-arrays

@@ -97,11 +97,14 @@ export class LinkedList<E> {
 	/**
 	 * Adds each value from an iterable to the end of the list.
 	 * This method consumes the iterable incrementally and supports inputs larger than the call-site argument limit.
+	 * Passing the list itself appends its original contents once. Snapshot live aliases such as `list.values()` with `Array.from` before passing them.
 	 * @param values The values to add.
 	 * @returns This list.
 	 */
 	addAllFrom(values: Iterable<E>): this {
-		for (const value of values) { this.addLast(value) }
+		const source = values === this ? Iterator.from(values).take(this.#size) : values;
+
+		for (const value of source) { this.addLast(value) }
 
 		return this;
 	}
@@ -172,7 +175,7 @@ export class LinkedList<E> {
 	/**
 	 * Gets the value of the node at the specified index.
 	 * @param index The index of the element to get.
-	 * @returns The value at the index, or undefined if the index is out of bounds.
+	 * @returns The value, or undefined if the index is not an integer or is out of bounds.
 	 */
 	get(index: number): E | undefined {
 		const node = this.#getNodeAt(index);
@@ -185,7 +188,7 @@ export class LinkedList<E> {
 	 * @param index The index of the element to set.
 	 * @param value The new value of the element.
 	 * @returns This list.
-	 * @throws {RangeError} If the index is out of bounds.
+	 * @throws {RangeError} If the index is not an integer or is out of bounds.
 	 */
 	set(index: number, value: E): this {
 		const node = this.#getNodeAt(index);
@@ -206,10 +209,10 @@ export class LinkedList<E> {
 	 * @param index The index at which to insert the element.
 	 * @param value The element to insert.
 	 * @returns This list.
-	 * @throws {RangeError} If the index is out of bounds.
+	 * @throws {RangeError} If the index is not an integer from zero through the list size, inclusive.
 	 */
 	insert(index: number, value: E): this {
-		if (index < 0 || index > this.#size) { throw new RangeError('Index out of bounds') }
+		if (!Number.isInteger(index) || index < 0 || index > this.#size) { throw new RangeError('Index out of bounds') }
 
 		if (index === 0) {
 			this.addFirst(value);
@@ -309,11 +312,19 @@ export class LinkedList<E> {
 	/**
 	 * Gets the index of the last matching value in the list.
 	 * If the value is not found, -1 is returned.
-	 * This method runs in linear time.
+	 * Doubly linked lists search backward from the tail. Singly linked lists scan the entire list.
 	 * @param value The value to search for.
 	 * @returns The last index of the value, or -1 if it is not found.
 	 */
 	lastIndexOf(value: E): number {
+		if (this.#doublyLinked) {
+			for (let index = this.#size - 1, node = this.#tail; node; node = node.previous, index--) {
+				if (node.value === value) { return index }
+			}
+
+			return -1;
+		}
+
 		let lastIndex = -1;
 		for (let index = 0, node = this.#head; node; node = node.next, index++) {
 			if (node.value === value) { lastIndex = index }
@@ -326,11 +337,13 @@ export class LinkedList<E> {
 	 * Finds the first value that satisfies the predicate.
 	 * @param predicate The predicate to test each value.
 	 * @param context The context to call the predicate in.
-	 * @returns The first matching value, or undefined if none match.
+	 * @returns The first matching value as passed to the predicate, or undefined if none match.
 	 */
 	find(predicate: (value: E, index: number, list: LinkedList<E>) => unknown, context?: unknown): E | undefined {
 		for (let index = 0, node = this.#head; node; node = node.next, index++) {
-			if (predicate.call(context, node.value, index, this)) { return node.value }
+			const value = node.value;
+
+			if (predicate.call(context, value, index, this)) { return value }
 		}
 
 		return undefined;
@@ -463,12 +476,11 @@ export class LinkedList<E> {
 
 	/**
 	 * Gets the node at the specified index.
-	 * If the index is out of bounds, null is returned.
 	 * @param index The index of the node to get.
-	 * @returns The node at the specified index, or null if the index is out of bounds.
+	 * @returns The node, or null if the index is not an integer or is out of bounds.
 	 */
 	#getNodeAt(index: number) {
-		if (index < 0 || index >= this.#size) { return null }
+		if (!Number.isInteger(index) || index < 0 || index >= this.#size) { return null }
 
 		// The bounds check guarantees every traversed node exists.
 		let node: Node<E>;
@@ -493,43 +505,29 @@ export class LinkedList<E> {
 		if (node === null) { return undefined }
 
 		const value = node.value;
-		let removedPrevious = this.#doublyLinked ? node.previous : previous;
-
-		if (node === this.#head && node === this.#tail) {
-			this.#head = this.#tail = null;
-		} else if (node === this.#head) {
-			this.#head = node.next;
-
-			if (this.#doublyLinked && this.#head !== null) { this.#head.previous = null }
-		} else if (this.#doublyLinked) {
-			if (node === this.#tail) { this.#tail = node.previous }
-
-			// Only the head lacks a predecessor, and the head was handled above.
-			node.previous!.next = node.next;
-
-			if (node.next !== null) { node.next.previous = node.previous }
-
-			node.previous = null;
-		} else {
-			if (previous === null) {
-				// The node is not the head, so it is reachable from the head.
-				previous = this.#head!;
-				while (previous.next !== node) { previous = previous.next! }
-			}
-
-			removedPrevious = previous;
-			previous.next = node.next;
-
-			if (node === this.#tail) { this.#tail = previous }
-
-			node.previous = null;
+		if (!this.#doublyLinked && node !== this.#head && previous === null) {
+			// The node is not the head, so it is reachable from the head.
+			previous = this.#head!;
+			while (previous.next !== node) { previous = previous.next! }
 		}
 
-		markNodeRemoved(node, removedPrevious);
+		const predecessor = this.#doublyLinked ? node.previous : previous;
+		const next = node.next;
+
+		if (predecessor === null) {
+			this.#head = next;
+		} else {
+			predecessor.next = next;
+		}
+
+		if (this.#doublyLinked && next !== null) { next.previous = predecessor }
+
+		if (node === this.#tail) { this.#tail = predecessor }
+
+		node.previous = null;
+		markNodeRemoved(node, predecessor);
 
 		this.#size--;
-
-		if (this.#size === 1) { this.#tail = this.#head }
 
 		return value;
 	}

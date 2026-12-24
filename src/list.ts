@@ -10,6 +10,8 @@ type Consumer<E> = (element: E, index: number, list: List<E>) => void;
  * A simple List class in ECMAScript based on the {@link Array} class.
  * The List class wraps an array and provides a fluent collection API while retaining array-style functional methods.
  * The List class is not meant to be a replacement for the Array class.
+ * Like Array, `every`, `some`, `filter`, `map`, `flatMap`, `reduce` and `forEach` skip empty slots but visit explicit `undefined` values.
+ * The `find` family visits empty slots as `undefined`.
  */
 export class List<E> {
 	#elements: Array<E>;
@@ -49,11 +51,14 @@ export class List<E> {
 	/**
 	 * Adds all elements from an iterable to the list.
 	 * This method supports large or streaming inputs without expanding them into function arguments.
+	 * Passing the list itself appends its original contents once. Snapshot live aliases such as `list.values()` with `Array.from` before passing them.
 	 * @param elements The iterable whose elements to add.
 	 * @returns The updated list.
 	 */
 	addAllFrom(elements: Iterable<E>): this {
-		for (const element of elements) { this.#elements.push(element) }
+		const source = elements === this ? Iterator.from(elements).take(this.#elements.length) : elements;
+
+		for (const element of source) { this.#elements.push(element) }
 
 		return this;
 	}
@@ -64,9 +69,10 @@ export class List<E> {
 	 * @param index The index to insert the new element.
 	 * @param element The entry to add to the list.
 	 * @returns The updated list.
+	 * @throws {RangeError} If the index is not an integer from zero through the list size, inclusive.
 	 */
 	insert(index: number, element: E): this {
-		if (index < 0 || index > this.#elements.length) { throw new RangeError(`Index ${index} out of bounds.`) }
+		if (!Number.isInteger(index) || index < 0 || index > this.#elements.length) { throw new RangeError(`Index ${index} out of bounds.`) }
 
 		this.#elements.splice(index, 0, element);
 
@@ -74,12 +80,12 @@ export class List<E> {
 	}
 
 	/**
-	 * Removes an element from the list.
+	 * Removes the first matching element, treating NaN as equal to NaN.
 	 * @param element The element to remove.
-	 * @returns The element that was removed.
+	 * @returns The removed element, or undefined if absent. Check the size change when removing `undefined`.
 	 */
 	remove(element: E): E | undefined {
-		const index = this.indexOf(element);
+		const index = Number.isNaN(element) ? this.#elements.findIndex(Number.isNaN) : this.indexOf(element);
 
 		return index === -1 ? undefined : this.removeAt(index);
 	}
@@ -88,9 +94,10 @@ export class List<E> {
 	 * Removes an element at a specific index from the list.
 	 * @param index The index of the element to remove.
 	 * @returns The element that was removed.
+	 * @throws {RangeError} If the index is not an integer or is out of bounds.
 	 */
 	removeAt(index: number): E | undefined {
-		if (index < 0 || this.#elements.length <= index) { throw new RangeError(`Index ${index} out of bounds.`) }
+		if (!Number.isInteger(index) || index < 0 || index >= this.#elements.length) { throw new RangeError(`Index ${index} out of bounds.`) }
 
 		return this.#elements.splice(index, 1)[0];
 	}
@@ -98,9 +105,11 @@ export class List<E> {
 	/**
 	 * Gets the element at a specific index in the list.
 	 * @param index The index of the element to get.
-	 * @returns The element at the given index.
+	 * @returns The element, or undefined if the index is not an integer or is out of bounds.
 	 */
 	get(index: number): E | undefined {
+		if (!Number.isInteger(index) || index < 0 || index >= this.#elements.length) { return undefined }
+
 		return this.#elements[index];
 	}
 
@@ -110,9 +119,10 @@ export class List<E> {
 	 * @param index The index to set the value.
 	 * @param element The element to set.
 	 * @returns The updated list.
+	 * @throws {RangeError} If the index is not an integer or is out of bounds.
 	 */
 	set(index: number, element: E): this {
-		if (index < 0 || this.#elements.length <= index) { throw new RangeError(`Index ${index} out of bounds.`) }
+		if (!Number.isInteger(index) || index < 0 || index >= this.#elements.length) { throw new RangeError(`Index ${index} out of bounds.`) }
 
 		this.#elements[index] = element;
 
@@ -240,7 +250,7 @@ export class List<E> {
 		const elements = this.#elements;
 
 		for (let index = 0, length = elements.length; index < length && index < elements.length; index++) {
-			if (!predicate.call(context, elements[index] as E, index, this)) { return false }
+			if (index in elements && !predicate.call(context, elements[index] as E, index, this)) { return false }
 		}
 
 		return true;
@@ -257,7 +267,7 @@ export class List<E> {
 		const elements = this.#elements;
 
 		for (let index = 0, length = elements.length; index < length && index < elements.length; index++) {
-			if (predicate.call(context, elements[index] as E, index, this)) { return true }
+			if (index in elements && predicate.call(context, elements[index] as E, index, this)) { return true }
 		}
 
 		return false;
@@ -275,6 +285,8 @@ export class List<E> {
 		const result: E[] = [];
 
 		for (let index = 0, length = elements.length; index < length && index < elements.length; index++) {
+			if (!(index in elements)) { continue }
+
 			const element = elements[index] as E;
 
 			if (predicate.call(context, element, index, this)) { result.push(element) }
@@ -357,6 +369,7 @@ export class List<E> {
 	 * Calls a defined callback function on each element of the list, and returns a list that contains the results.
 	 * The callback receives the element, its index, and this list. If a context is provided, it is used as the this value for each invocation.
 	 * The map method does not mutate the list on which it is called (although the callback may do so).
+	 * The result retains the original length, leaving empty slots at skipped indices.
 	 * @param mapper A function that returns the mapped value for each element.
 	 * @param [context] The value to use as `this` when invoking the mapper. If omitted, `undefined` is used.
 	 * @returns A new list containing the mapped values.
@@ -367,7 +380,7 @@ export class List<E> {
 		const result = new Array<R>(length);
 
 		for (let index = 0; index < length && index < elements.length; index++) {
-			result[index] = mapper.call(context, elements[index] as E, index, this);
+			if (index in elements) { result[index] = mapper.call(context, elements[index] as E, index, this) }
 		}
 
 		return List.#newInstance(result);
@@ -384,6 +397,8 @@ export class List<E> {
 		const result: R[] = [];
 
 		for (let index = 0, length = elements.length; index < length && index < elements.length; index++) {
+			if (!(index in elements)) { continue }
+
 			const mapped = mapper.call(context, elements[index] as E, index, this);
 
 			if (Array.isArray(mapped)) {
@@ -402,7 +417,7 @@ export class List<E> {
 	 * Executes a user-supplied "reducer" callback function on each element of the list, in order,
 	 * passing in the return value from the calculation on the preceding element. The final result
 	 * of running the reducer across all elements of the list is a single value.
-	 * Without an initial value, an empty list throws a RangeError. Native Array.reduce throws a TypeError in this case.
+	 * Without an initial value, the first present element is used. If none exists, this method throws a RangeError instead of the native Array.reduce TypeError.
 	 * @param reducer A function that receives the accumulated value, the current element, its index, and this list.
 	 * @param initialValue The initial value for the accumulation.
 	 * @returns The value that results from the reduction.
@@ -416,13 +431,14 @@ export class List<E> {
 		let index = 0;
 
 		if (arguments.length === 1) {
-			if (length === 0) { throw new RangeError('Reduce of empty list with no initial value.') }
+			while (index < length && !(index in elements)) { index++ }
+			if (index === length) { throw new RangeError('Reduce of empty list with no initial value.') }
 
 			previousValue = elements[index++] as R;
 		}
 
 		for (; index < length && index < elements.length; index++) {
-			previousValue = reducer(previousValue, elements[index] as E, index, this);
+			if (index in elements) { previousValue = reducer(previousValue, elements[index] as E, index, this) }
 		}
 
 		return previousValue;
@@ -486,7 +502,7 @@ export class List<E> {
 		const elements = this.#elements;
 
 		for (let index = 0, length = elements.length; index < length && index < elements.length; index++) {
-			consumer.call(context, elements[index] as E, index, this);
+			if (index in elements) { consumer.call(context, elements[index] as E, index, this) }
 		}
 	}
 
