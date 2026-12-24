@@ -4,10 +4,14 @@ import type { Comparator } from './types';
 /**
  * A binary min-heap ordered by a comparator.
  * Comparator-equal values have no guaranteed insertion order, and duplicate values are retained.
+ * Comparator errors propagate without rolling back changes already made. If ordering was
+ * interrupted, the next push, pop, peek, remove or drain step retries heapification in O(n).
+ * Size, heap-layout snapshots and clear remain available without calling the comparator.
  */
 export class PriorityQueue<E> implements Iterable<E> {
 	readonly #heap: Array<E>;
 	readonly #comparator: Comparator<E>;
+	#needsRepair = true;
 
 	/**
 	 * Creates a priority queue from an iterable.
@@ -20,8 +24,7 @@ export class PriorityQueue<E> implements Iterable<E> {
 
 		this.#heap = Array.from(items);
 		this.#comparator = comparator;
-
-		for (let index = Math.floor(this.#heap.length / 2) - 1; index >= 0; index--) { this.#siftDown(index) }
+		this.#ensureHeapOrder();
 	}
 
 	/**
@@ -36,21 +39,30 @@ export class PriorityQueue<E> implements Iterable<E> {
 
 	/**
 	 * Adds a value to the queue.
+	 * If the comparator throws while sifting, the added value remains in the queue.
 	 * @param value The value to add.
 	 * @returns This queue.
 	 */
 	push(value: E): this {
+		this.#ensureHeapOrder();
 		this.#heap.push(value);
-		this.#siftUp(this.#heap.length - 1);
+		try {
+			this.#siftUp(this.#heap.length - 1);
+		} catch (error) {
+			this.#needsRepair = true;
+			throw error;
+		}
 
 		return this;
 	}
 
 	/**
 	 * Removes and returns the smallest value.
+	 * If the comparator throws while sifting, the root remains removed.
 	 * @returns The removed value or undefined if the queue is empty.
 	 */
 	pop(): E | undefined {
+		this.#ensureHeapOrder();
 		if (this.#heap.length === 0) { return undefined }
 
 		const first = this.#heap[0] as E;
@@ -58,7 +70,12 @@ export class PriorityQueue<E> implements Iterable<E> {
 
 		if (this.#heap.length > 0) {
 			this.#heap[0] = last;
-			this.#siftDown(0);
+			try {
+				this.#siftDown(0);
+			} catch (error) {
+				this.#needsRepair = true;
+				throw error;
+			}
 		}
 
 		return first;
@@ -69,16 +86,20 @@ export class PriorityQueue<E> implements Iterable<E> {
 	 * @returns The smallest value or undefined if the queue is empty.
 	 */
 	peek(): E | undefined {
+		this.#ensureHeapOrder();
+
 		return this.#heap[0];
 	}
 
 	/**
 	 * Removes one comparator-equal value from the queue.
 	 * When several values compare equally, the first one in the current heap layout is removed.
+	 * If the comparator throws while restoring order, the matched value remains removed.
 	 * @param value The value to remove.
 	 * @returns True if a value was removed, otherwise false.
 	 */
 	remove(value: E): boolean {
+		this.#ensureHeapOrder();
 		const heap = this.#heap;
 		const comparator = this.#comparator;
 		let index = 0;
@@ -92,11 +113,15 @@ export class PriorityQueue<E> implements Iterable<E> {
 		if (index < heap.length) {
 			heap[index] = last;
 
-			// Restore heap order starting from the replaced index.
-			if (index > 0 && comparator(last, heap[(index - 1) >>> 1] as E) < 0) {
-				this.#siftUp(index);
-			} else {
-				this.#siftDown(index);
+			try {
+				if (index > 0 && comparator(last, heap[(index - 1) >>> 1] as E) < 0) {
+					this.#siftUp(index);
+				} else {
+					this.#siftDown(index);
+				}
+			} catch (error) {
+				this.#needsRepair = true;
+				throw error;
 			}
 		}
 
@@ -109,6 +134,7 @@ export class PriorityQueue<E> implements Iterable<E> {
 	 */
 	clear(): this {
 		this.#heap.length = 0;
+		this.#needsRepair = false;
 
 		return this;
 	}
@@ -139,17 +165,12 @@ export class PriorityQueue<E> implements Iterable<E> {
 
 	/**
 	 * Lazily removes and yields values in priority order as they are consumed.
-	 * Unconsumed values remain in the queue; comparator-equal values have no stable order.
+	 * Each step has the same failure behavior as pop. Comparator-equal values have no stable order.
 	 * @returns An iterator that drains the queue as it is consumed.
 	 * @yields {E} The next value in priority order.
 	 */
 	*drain(): IterableIterator<E> {
-		while (this.#heap.length > 0) {
-			const value = this.#heap[0] as E;
-			this.pop();
-
-			yield value;
-		}
+		while (this.#heap.length > 0) { yield this.pop() as E }
 	}
 
 	/**
@@ -158,6 +179,14 @@ export class PriorityQueue<E> implements Iterable<E> {
 	 */
 	[Symbol.iterator](): IterableIterator<E> {
 		return this.toArray()[Symbol.iterator]();
+	}
+
+	/** Heapifies initial values or retries an interrupted mutation before relying on heap order. */
+	#ensureHeapOrder(): void {
+		if (!this.#needsRepair) { return }
+
+		for (let index = Math.floor(this.#heap.length / 2) - 1; index >= 0; index--) { this.#siftDown(index) }
+		this.#needsRepair = false;
 	}
 
 	/**

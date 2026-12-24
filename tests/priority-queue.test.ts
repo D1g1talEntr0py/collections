@@ -155,24 +155,83 @@ describe('PriorityQueue', () => {
 		expect(queue.isEmpty()).toBe(true);
 	});
 
-	test('keeps every value when the comparator throws while restoring heap order', () => {
+	test('retries heap repair without undoing an interrupted push or pop', () => {
+		const failure = new Error('comparator failed');
+		const originalFailure = expect.toSatisfy((error: unknown) => error === failure);
 		let callsBeforeFailure = Infinity;
 		const queue = new PriorityQueue([ 5, 3, 8, 1, 9, 2, 7 ], (left: number, right: number): number => {
-			if (--callsBeforeFailure <= 0) { throw new Error('comparator failed') }
+			if (--callsBeforeFailure <= 0) { throw failure }
 
 			return left - right;
 		});
 
 		callsBeforeFailure = 2;
-		expect(() => queue.push(0)).toThrow('comparator failed');
-		callsBeforeFailure = Infinity;
+		expect(() => queue.push(0)).toThrow(originalFailure);
+		expect(() => queue.peek()).toThrow(originalFailure);
+		expect(() => queue.push(10)).toThrow(originalFailure);
+		expect(() => queue.pop()).toThrow(originalFailure);
+		expect(queue.size).toBe(8);
 		expect(queue.toArray().toSorted(compareNumbers)).toEqual([ 0, 1, 2, 3, 5, 7, 8, 9 ]);
 
-		const first = queue.peek();
-		callsBeforeFailure = 3;
-		expect(() => queue.pop()).toThrow('comparator failed');
 		callsBeforeFailure = Infinity;
-		expect(queue.toArray().toSorted(compareNumbers)).toEqual([ 0, 1, 2, 3, 5, 7, 8, 9 ].filter((value) => value !== first));
+		expect(queue.peek()).toBe(0);
+		callsBeforeFailure = 3;
+		expect(() => queue.pop()).toThrow(originalFailure);
+		expect([...queue].toSorted(compareNumbers)).toEqual([ 1, 2, 3, 5, 7, 8, 9 ]);
+		callsBeforeFailure = Infinity;
+		expect([...queue.drain()]).toEqual([ 1, 2, 3, 5, 7, 8, 9 ]);
+	});
+
+	test.each([
+		{ stage: 'direction comparison', target: 6, failAt: 5 },
+		{ stage: 'sift up', target: 6, failAt: 6 },
+		{ stage: 'sift down', target: 1, failAt: 2 }
+	])('repairs after remove fails during the $stage', ({ target, failAt }) => {
+		const values = [ 1, 5, 2, 6, 7, 3, 4 ];
+		let callsBeforeFailure = Infinity;
+		const queue = new PriorityQueue(values, (left, right) => {
+			if (--callsBeforeFailure <= 0) { throw new Error('comparator failed') }
+
+			return left - right;
+		});
+
+		callsBeforeFailure = failAt;
+		expect(() => queue.remove(target)).toThrow('comparator failed');
+		expect(() => queue.peek()).toThrow('comparator failed');
+		callsBeforeFailure = Infinity;
+		expect([...queue.drain()]).toEqual(values.filter((value) => value !== target).sort(compareNumbers));
+	});
+
+	test('repairs before drain reads the root, including between yields', () => {
+		let failing = false;
+		const queue = new PriorityQueue([ 1, 2, 3, 4, 5 ], (left, right) => {
+			if (failing) { throw new Error('comparator failed') }
+
+			return left - right;
+		});
+		const drain = queue.drain();
+
+		expect(drain.next().value).toBe(1);
+		failing = true;
+		expect(() => queue.pop()).toThrow('comparator failed');
+		failing = false;
+		expect([...drain]).toEqual([ 3, 4, 5 ]);
+	});
+
+	test('repairs before a removal and can clear without a working comparator', () => {
+		let failing = false;
+		const queue = new PriorityQueue([ 1, 2, 3 ], (left, right) => {
+			if (failing && right !== 9) { throw new Error('comparator failed') }
+
+			return left - right;
+		});
+
+		failing = true;
+		expect(() => queue.push(0)).toThrow('comparator failed');
+		expect(() => queue.remove(9)).toThrow('comparator failed');
+		expect(queue.clear()).toBe(queue);
+		expect(queue.isEmpty()).toBe(true);
+		expect(queue.push(4).pop()).toBe(4);
 	});
 
 	test('throws RangeError for an invalid comparator', () => {
