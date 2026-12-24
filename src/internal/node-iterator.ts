@@ -58,8 +58,7 @@ class NodeIterator<N extends LinkedNode<N>, R> extends Iterator<R, undefined, un
 	#cursor: N | null;
 	#generation: number;
 	#lastNode: N | null = null;
-	#done = false;
-	readonly #source: NodeSource<N>;
+	#source: NodeSource<N> | null;
 	readonly #project: (node: N) => R;
 
 	/**
@@ -77,9 +76,9 @@ class NodeIterator<N extends LinkedNode<N>, R> extends Iterator<R, undefined, un
 
 	/** @returns The next projected node value, if one remains. */
 	override next(): IteratorResult<R, undefined> {
-		if (this.#done) { return { done: true, value: undefined } }
-
 		const source = this.#source;
+		if (source === null) { return { done: true, value: undefined } }
+
 		const generation = source.generation();
 
 		if (generation !== this.#generation) {
@@ -112,15 +111,14 @@ class NodeIterator<N extends LinkedNode<N>, R> extends Iterator<R, undefined, un
 			checkedRemovedTail = true;
 		}
 
-		this.#lastNode = lastNode;
-		this.#done = true;
+		this.#close();
 
 		return { done: true, value: undefined };
 	}
 
 	/** @returns A completed iterator result. */
 	override return(): IteratorResult<R, undefined> {
-		this.#done = true;
+		this.#close();
 
 		return { done: true, value: undefined };
 	}
@@ -130,8 +128,15 @@ class NodeIterator<N extends LinkedNode<N>, R> extends Iterator<R, undefined, un
 	 * @param error The error to throw.
 	 */
 	throw(error?: unknown): never {
-		this.#done = true;
+		this.#close();
 		throw error;
+	}
+
+	/** Releases the collection and any nodes parked on this iterator. A null source marks completion. */
+	#close(): void {
+		this.#source = null;
+		this.#cursor = null;
+		this.#lastNode = null;
 	}
 }
 

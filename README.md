@@ -217,7 +217,9 @@ console.log(timeline.toArray());
 console.log(timeline.get(1)); // review
 ```
 
-`LinkedList` accepts any iterable in its constructor or `LinkedList.from(iterable)`. Both accept an optional list type as the second parameter and are singly linked by default; pass `LinkedList.Type.Doubly` when reverse traversal or frequent tail removals justify the extra backward links, for example `LinkedList.from([1, 2, 3], LinkedList.Type.Doubly)`. To create an empty doubly linked list, use `new LinkedList(undefined, LinkedList.Type.Doubly)`. `addFirst`, `addLast`, and `removeFirst` are constant-time in either mode; `removeLast` is O(n) for a singly linked list and O(1) for a doubly linked list. Indexed lookup, insertion, and removal must first traverse to the index. Its empty/not-found accessors return `undefined`; use `size` or `contains` to distinguish absence from a stored `undefined`. `descendingValues()` traverses doubly linked lists backward and returns a reverse snapshot for singly linked lists. Iterators skip removed values; after `clear()`, an active iterator resumes at the new head, while a completed iterator stays complete.
+`addFirst`, `addLast`, and `removeFirst` are constant-time in either mode; `removeLast` is O(n) for a singly linked list and O(1) for a doubly linked list. Indexed operations require traversal. Use `size` or `contains` to distinguish absence from a stored `undefined`.
+
+`values()` and `for...of` traverse live nodes from the head. `descendingValues()` traverses live nodes from the tail in doubly linked mode but takes a reverse snapshot in singly linked mode. Live iterators skip removed nodes and, after `clear()`, resume at the new head (forward) or tail (backward). Reversing the list may skip or revisit values. Completed iterators stay done.
 
 ### LinkedMap
 
@@ -251,7 +253,9 @@ const packagePath = recentFiles.getOrInsertComputed('package.json', (key) => `/$
 console.log(packagePath); // /package
 ```
 
-`LinkedMap` accepts an iterable of `[key, value]` entries. Key lookup and endpoint reordering are constant-time on average; `set` and ordering mutators return the map, and `set` updates existing values without moving their entries. This makes it useful as the ordered index inside a recency list, but it does not enforce a capacity or evict entries automatically. Use `delete(key)` for Map-style removal; `remove(key)` remains as a deprecated alias. `getFirst()` and `getLast()` return `undefined` when empty, and `firstKey()`, `lastKey()`, `firstEntry()`, and `lastEntry()` expose the endpoints. Iterators skip removed entries and, after `clear()`, continue with newly added entries.
+`LinkedMap` accepts an iterable of `[key, value]` entries. Key lookup and endpoint reordering are constant-time on average; `set` and ordering mutators return the map. `set` updates existing values in place, while `addFirst` and `addLast` also move the entry. Use `delete(key)` for Map-style removal; `remove(key)` remains a deprecated alias. `getFirst()` and `getLast()` return `undefined` when empty, and `firstKey()`, `lastKey()`, `firstEntry()`, and `lastEntry()` expose the endpoints.
+
+`keys()`, `values()`, `entries()`, and `for...of` (entries) follow the current linked order. Active iterators skip removed entries and resume at the new head after `clear()`. Moving entries can skip or revisit them. Completed iterators stay done.
 
 ### MultiMap
 

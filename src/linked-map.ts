@@ -146,14 +146,10 @@ export class LinkedMap<K, V> {
 	}
 
 	/**
-	 * Adds a new node to the beginning of the list.
-	 * If the key already exists, it will be moved to the beginning of the list.
-	 * If the key does not exist, a new node will be created and added to the beginning of the list.
-	 * If the list is empty, the new node will be both the head and the tail.
-	 * If the list is not empty, the new node will be the head.
-	 * If the key already exists, the value will be updated.
-	 * @param key The key of the new node.
-	 * @param value The value of the new node.
+	 * Inserts an entry at the front or updates an existing entry and moves it to the front.
+	 * @remarks Moving an entry may cause active iterators to skip or revisit entries.
+	 * @param key The key to insert or move.
+	 * @param value The value to store.
 	 * @returns This map.
 	 */
 	addFirst(key: K, value: V): this {
@@ -170,14 +166,10 @@ export class LinkedMap<K, V> {
 	}
 
 	/**
-	 * Adds a new node to the end of the list.
-	 * If the key already exists, it will be moved to the end of the list.
-	 * If the key does not exist, a new node will be created and added to the end of the list.
-	 * If the list is empty, the new node will be both the head and the tail.
-	 * If the list is not empty, the new node will be the tail.
-	 * If the key already exists, the value will be updated.
-	 * @param key The key of the new node.
-	 * @param value The value of the new node.
+	 * Inserts an entry at the back or updates an existing entry and moves it to the back.
+	 * @remarks Moving an entry may cause active iterators to skip or revisit entries.
+	 * @param key The key to insert or move.
+	 * @param value The value to store.
 	 * @returns This map.
 	 */
 	addLast(key: K, value: V): this {
@@ -194,19 +186,10 @@ export class LinkedMap<K, V> {
 	}
 
 	/**
-	 * Moves the node with the specified key to the beginning of the list.
-	 * If the key does not exist, nothing will happen.
-	 * If the node is already the head, nothing will happen.
-	 * If the node is the tail, the tail will be updated to be the previous node.
-	 * If the node is not the tail, the next node's previous pointer will be updated to point to the previous node.
-	 * The node's previous pointer will be updated to point to null.
-	 * The node's next pointer will be updated to point to the head.
-	 * The head's previous pointer will be updated to point to the node.
-	 * The head will be updated to point to the node.
-	 * If the node is the tail, the tail will be updated to be the previous node.
-	 * If the node is not the tail, the next node's previous pointer will be updated to point to the previous node.
-	 * @remarks Iterators active during reordering tolerate the change, but may skip or revisit entries.
-	 * @param key The key of the node to move to the beginning of the list.
+	 * Moves an existing entry to the front without changing its value.
+	 * Does nothing if the key is absent or already first.
+	 * @remarks Moving an entry may cause active iterators to skip or revisit entries.
+	 * @param key The key of the entry to move.
 	 * @returns This map.
 	 */
 	moveToFirst(key: K): this {
@@ -216,18 +199,10 @@ export class LinkedMap<K, V> {
 	}
 
 	/**
-	 * Moves the node with the specified key to the end of the list.
-	 * If the key does not exist, nothing will happen.
-	 * If the node is already the tail, nothing will happen.
-	 * If the node is the head, the head will be updated to be the next node.
-	 * If the node is neither the head nor the tail, the previous node's next pointer will be updated to point to the next node.
-	 * The node's previous pointer will be updated to point to the old tail.
-	 * The old tail's next pointer will be updated to point to the node.
-	 * The tail will be updated to point to the node.
-	 * The node's next pointer will be updated to point to null.
-	 * If the key already exists, the value will be updated.
-	 * @remarks Iterators active during reordering tolerate the change, but may skip or revisit entries.
-	 * @param key The key of the node to move to the end of the list.
+	 * Moves an existing entry to the back without changing its value.
+	 * Does nothing if the key is absent or already last.
+	 * @remarks Moving an entry may cause active iterators to skip or revisit entries.
+	 * @param key The key of the entry to move.
 	 * @returns This map.
 	 */
 	moveToLast(key: K): this {
@@ -340,8 +315,7 @@ export class LinkedMap<K, V> {
 	}
 
 	/**
-	 * Returns an iterator that yields all keys in the map in their insertion order.
-	 * The iterator follows the map's current linked order.
+	 * Iterates over keys in the map's current linked order.
 	 * @remarks Removed entries are skipped; after `clear()`, iteration resumes with newly added entries. Once done, an iterator stays done. Moving entries while iterating may skip or revisit entries.
 	 * @returns An iterator for the keys in the map.
 	 */
@@ -350,8 +324,7 @@ export class LinkedMap<K, V> {
 	}
 
 	/**
-	 * Returns an iterator that yields all values in the map in their insertion order.
-	 * The iterator follows the map's current linked order.
+	 * Iterates over values in the map's current linked order.
 	 * @remarks Removed entries are skipped; after `clear()`, iteration resumes with newly added entries. Once done, an iterator stays done. Moving entries while iterating may skip or revisit entries.
 	 * @returns An iterator for the values in the map.
 	 */
@@ -360,8 +333,7 @@ export class LinkedMap<K, V> {
 	}
 
 	/**
-	 * Returns an iterator that yields all key-value pairs in the map as arrays in their insertion order.
-	 * The iterator follows the map's current linked order.
+	 * Iterates over key-value pairs in the map's current linked order.
 	 * @remarks Removed entries are skipped; after `clear()`, iteration resumes with newly added entries. Once done, an iterator stays done. Moving entries while iterating may skip or revisit entries.
 	 * @returns An iterator for the key-value pairs in the map.
 	 */
@@ -370,8 +342,7 @@ export class LinkedMap<K, V> {
 	}
 
 	/**
-	 * Returns an iterator that yields all key-value pairs in the map as arrays in their insertion order.
-	 * The iterator follows the map's current linked order.
+	 * Iterates over key-value pairs in the map's current linked order.
 	 * @remarks Removed entries are skipped; after `clear()`, iteration resumes with newly added entries. Once done, an iterator stays done. Moving entries while iterating may skip or revisit entries.
 	 * @returns An iterator for the key-value pairs in the map.
 	 */
